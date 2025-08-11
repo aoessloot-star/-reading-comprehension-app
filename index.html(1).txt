@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>برنامج الفهم القرائي - أويس نسيم السلوط</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.1/css/all.min.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Noto+Sans+Arabic:wght@400;700&display=swap');
+body {
+font-family: 'Noto Sans Arabic', 'Inter', sans-serif;
+background-color: #e2e8f0;
+}
+.container {
+max-width: 900px;
+}
+.text-container {
+border-radius: 1rem;
+box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+.controls-container {
+background-color: #f8fafc;
+}
+.btn {
+transition: all 0.2s;
+}
+.btn:hover {
+transform: translateY(-2px);
+box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1-px rgba(0, 0, 0, 0.06);
+}
+.answer-btn {
+transition: all 0.2s;
+}
+.answer-btn:hover {
+background-color: #e2e8f0;
+}
+.answer-btn.correct {
+background-color: #d1fae5;
+border-color: #34d399;
+}
+.answer-btn.incorrect {
+background-color: #fee2e2;
+border-color: #f87171;
+}
+</style>
+</head>
+<body class="bg-gray-200">
+
+<div id="app" class="flex flex-col min-h-screen items-center py-8 px-4">
+<header class="w-full text-center mb-8">
+<h1 class="text-4xl font-bold text-gray-800">القارئ الذكي: برنامج لتنمية الفهم القرائي</h1>
+<p class="text-gray-600 mt-2">بمساعدة الذكاء الاصطناعي</p>
+</header>
+
+<!-- Main Application Container -->
+<div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-4xl">
+
+<!-- Welcome Screen -->
+<div id="welcome-screen" class="text-center">
+
+<h2 class="text-3xl font-bold mb-4 text-gray-700">مرحباً بك في برنامج القارئ الذكي</h2>
+<p class="text-gray-600 mb-6">هذا البرنامج التجريبي مصمم لمساعدتك على تحسين مهارات القراءة والفهم.</p>
+<p class="text-gray-700 font-bold mt-8">إعداد: أويس نسيم السلوط</p>
+<div class="flex flex-col items-center mt-4 text-gray-600">
+<p class="my-1"><i class="fas fa-envelope ml-2"></i>aoessloot@gmail.com</p>
+<p class="my-1"><i class="fas fa-phone ml-2"></i>+962 781861364</p>
+<p class="my-1"><i class="fab fa-instagram ml-2"></i>@owais_sloot1998</p>
+</div>
+<button id="start-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-lg btn mt-8">ابدأ الآن</button>
+</div>
+
+<!-- Main Reading and Comprehension Section -->
+<div id="main-app" class="hidden">
+
+<!-- User Controls -->
+<div class="flex flex-col md:flex-row justify-between items-center bg-gray-100 p-4 rounded-xl mb-6 shadow-sm controls-container">
+<div class="flex items-center space-x-4 space-x-reverse mb-4 md:mb-0">
+<label for="font-size" class="text-gray-700 font-semibold">حجم الخط:</label>
+<input type="range" id="font-size" min="16" max="32" value="20" class="w-24 md:w-32">
+<span id="font-size-value" class="text-gray-600">20px</span>
+</div>
+<div class="flex items-center space-x-4 space-x-reverse">
+<button id="read-aloud-btn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-full btn">
+<i class="fas fa-volume-up ml-2"></i>اقرأ بصوت عالٍ
+</button>
+<button id="read-aloud-gemini-btn" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-full btn">
+<i class="fas fa-magic ml-2"></i>قراءة بصوت Gemini
+</button>
+<div class="relative">
+<audio id="audioPlayer" class="hidden"></audio>
+<i id="audio-loading" class="fas fa-spinner fa-spin text-purple-600 hidden"></i>
+</div>
+</div>
+</div>
+
+<!-- Reading Text Area -->
+<div id="text-area" class="bg-gray-50 p-6 rounded-2xl text-container">
+<div id="current-text" class="text-right leading-relaxed text-gray-800">
+<p class="mb-4"></p>
+</div>
+</div>
+
+<!-- Loading and Feedback Messages -->
+<div id="loading-message" class="hidden text-center mt-6">
+<div class="flex items-center justify-center">
+<div class="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 ml-2"></div>
+<span class="text-gray-600">جارٍ إعداد الأسئلة...</span>
+</div>
+</div>
+
+<div id="feedback-message" class="text-center text-xl mt-6 hidden"></div>
+
+<!-- Questions Area -->
+<div id="questions-area" class="hidden mt-8">
+<h3 class="text-2xl font-bold mb-4 text-gray-700">الأسئلة:</h3>
+<div id="question-text" class="bg-gray-100 p-4 rounded-lg text-gray-800 mb-4"></div>
+<div id="options-container" class="space-y-3">
+<!-- Answer options will be injected here by JavaScript -->
+</div>
+<div class="mt-6 flex justify-center">
+<button id="next-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-lg btn hidden">
+السؤال التالي
+</button>
+</div>
+</div>
+
+<!-- Score and End Screen -->
+<div id="end-screen" class="hidden text-center mt-8">
+<h2 class="text-3xl font-bold mb-4 text-gray-700">تهانينا!</h2>
+<p class="text-xl text-gray-600 mb-6">لقد أكملت جميع النصوص. إليك نتيجتك:</p>
+<p class="text-5xl font-extrabold text-blue-600"><span id="final-score">0</span> / <span id="total-questions">0</span></p>
+<p class="text-lg text-gray-500 mt-2">(نسبة الإجابات الصحيحة: <span id="score-percentage">0%</span>)</p>
+<div class="mt-8">
+<button id="restart-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-lg btn">
+ابدأ من جديد
+</button>
+</div>
+</div>
+
+</div>
+</div>
+</div>
+
+<script>
+// النصوص القرائية التي سيتم استخدامها لتوليد الأسئلة
+const lessons = [
+`كانت هناك شجرة كبيرة في حديقة القرية. هذه الشجرة كانت ملجأ للطيور الصغيرة ومكانًا يلعب فيه الأطفال. في يوم من الأيام، قرر فلاح أن يزرع شجرة جديدة بجانبها. سأله أحد الأطفال: "لماذا تزرع شجرة أخرى؟" أجاب الفلاح: "الشجرة القديمة جميلة، لكن الشجرة الجديدة ستنمو لتكون أقوى وتمنحنا المزيد من الظل في المستقبل." فهم الطفل أن زراعة الأشجار هي عطاء للمستقبل.`,
+`في صباح مشمس، قرر أحمد أن يذهب في رحلة استكشافية إلى الغابة القريبة من منزله. كان يحمل معه كاميرا صغيرة وقارورة ماء. في الغابة، شاهد سنجابًا يجمع الجوز بسرعة ويخبئه في شقوق الأشجار. تساءل أحمد: "لماذا يخبئ السنجاب طعامه؟" تذكر أنه قرأ كتابًا عن الحيوانات، وأن السناجب تجمع الطعام لفصل الشتاء عندما يكون الحصول على الغذاء صعبًا. شعر أحمد بالسعادة لأنه فهم سلوك السنجاب.`,
+`مريم فنانة صغيرة موهوبة، تحب الرسم بالألوان المائية. في يوم من الأيام، قررت أن ترسم شجرة التفاح في حديقة منزلهم. بدأت بخلط اللون الأحمر مع الأصفر لترسم تفاحة برتقالية، لكنها لم تكن سعيدة بالنتيجة. قالت لها أمها: "لا بأس يا مريم، الأخطاء جزء من التعلم. حاولي أن تخلطي الألوان بطريقة مختلفة." حاولت مريم مجددًا، هذه المرة استخدمت اللون الأخضر مع الأبيض لترسم الأوراق، فكانت النتيجة مذهلة. فهمت مريم أن الاستمرار والمحاولة هما مفتاح النجاح.`
+];
+
+// متغيرات حالة التطبيق
+let currentLessonIndex = 0;
+let currentQuestionIndex = 0;
+let score = 0;
+let totalQuestions = 0;
+let readingAloud = false;
+let geminiReadingAloud = false;
+let utterance = null;
+let speechSynth = window.speechSynthesis;
+let currentLessonQuestions = [];
+
+// عناصر الواجهة
+const welcomeScreen = document.getElementById('welcome-screen');
+const startBtn = document.getElementById('start-btn');
+const mainApp = document.getElementById('main-app');
+const currentText = document.getElementById('current-text');
+const fontSizeControl = document.getElementById('font-size');
+const fontSizeValue = document.getElementById('font-size-value');
+const readAloudBtn = document.getElementById('read-aloud-btn');
+const readAloudGeminiBtn = document.getElementById('read-aloud-gemini-btn');
+const audioPlayer = document.getElementById('audioPlayer');
+const audioLoading = document.getElementById('audio-loading');
+const questionsArea = document.getElementById('questions-area');
+const questionText = document.getElementById('question-text');
+const optionsContainer = document.getElementById('options-container');
+const nextBtn = document.getElementById('next-btn');
+const loadingMessage = document.getElementById('loading-message');
+const feedbackMessage = document.getElementById('feedback-message');
+const endScreen = document.getElementById('end-screen');
+const finalScore = document.getElementById('final-score');
+const totalQuestionsSpan = document.getElementById('total-questions');
+const scorePercentageSpan = document.getElementById('score-percentage');
+const restartBtn = document.getElementById('restart-btn');
+
+// وظيفة بدء التطبيق
+function startApp() {
+welcomeScreen.classList.add('hidden');
+mainApp.classList.remove('hidden');
+totalQuestions = lessons.length * 3; // كل درس سيولد 3 أسئلة
+loadLesson();
+}
+
+// وظيفة تحميل الدرس الحالي وتوليد الأسئلة باستخدام Gemini API
+async function loadLesson() {
+if (currentLessonIndex >= lessons.length) {
+showEndScreen();
+return;
+}
+
+const lessonText = lessons[currentLessonIndex];
+currentText.innerHTML = `<p class="mb-4">${lessonText}</p>`;
+currentQuestionIndex = 0;
+
+// إخفاء منطقة الأسئلة والزر التالي
+questionsArea.classList.add('hidden');
+nextBtn.classList.add('hidden');
+feedbackMessage.classList.add('hidden');
+
+// عرض رسالة التحميل وتوليد الأسئلة
+loadingMessage.classList.remove('hidden');
+await generateQuestions(lessonText);
+}
+
+// وظيفة توليد الأسئلة باستخدام Gemini API
+async function generateQuestions(text) {
+try {
+// Prompt to the LLM to generate a JSON response with questions.
+const prompt = `استخدم النص التالي لتوليد 3 أسئلة فهم قرائي بصيغة JSON.
+يجب أن يكون السؤال الأول سؤالاً حرفيًا (literal)، والسؤال الثاني استنتاجيًا (inferential)، والسؤال الثالث نقديًا (critical).
+يجب أن يكون لكل سؤال 3 خيارات، واحد منها صحيح (isCorrect: true) والباقي خطأ.
+قم بتوفير تغذية راجعة (feedback) لكل إجابة صحيحة وخاطئة.
+النص: "${text}"`;
+
+const chatHistory = [];
+chatHistory.push({ role: "user", parts: [{ text: prompt }] });
+
+const payload = {
+contents: chatHistory,
+generationConfig: {
+responseMimeType: "application/json",
+responseSchema: {
+type: "ARRAY",
+items: {
+type: "OBJECT",
+properties: {
+"question": { "type": "STRING" },
+"type": { "type": "STRING" },
+"options": {
+"type": "ARRAY",
+"items": {
+"type": "OBJECT",
+"properties": {
+"text": { "type": "STRING" },
+"isCorrect": { "type": "BOOLEAN" }
+}
+}
+},
+"feedback": {
+"type": "OBJECT",
+"properties": {
+"correct": { "type": "STRING" },
+"incorrect": { "type": "STRING" }
+}
+}
+}
+}
+}
+}
+};
+const apiKey = "";
+const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+const response = await fetch(apiUrl, {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify(payload)
+});
+const result = await response.json();
+
+if (result.candidates && result.candidates.length > 0) {
+const jsonText = result.candidates[0].content.parts[0].text;
+currentLessonQuestions = JSON.parse(jsonText);
+loadingMessage.classList.add('hidden');
+questionsArea.classList.remove('hidden');
+loadQuestion();
+} else {
+loadingMessage.classList.add('hidden');
+// Handle case where API response is unexpected
+feedbackMessage.textContent = 'حدث خطأ في توليد الأسئلة. الرجاء المحاولة مرة أخرى.';
+feedbackMessage.classList.remove('hidden');
+feedbackMessage.classList.add('text-red-500');
+}
+} catch (error) {
+console.error('Error generating questions:', error);
+loadingMessage.classList.add('hidden');
+feedbackMessage.textContent = 'حدث خطأ في الاتصال بالخدمة. الرجاء المحاولة مرة أخرى.';
+feedbackMessage.classList.remove('hidden');
+feedbackMessage.classList.add('text-red-500');
+}
+}
+
+// وظيفة تحميل السؤال الحالي
+function loadQuestion() {
+const questionData = currentLessonQuestions[currentQuestionIndex];
+
+questionText.innerHTML = questionData.question;
+optionsContainer.innerHTML = '';
+
+questionData.options.forEach(option => {
+const button = document.createElement('button');
+button.className = 'w-full text-right p-4 border border-gray-300 rounded-lg text-lg answer-btn';
+button.textContent = option.text;
+button.onclick = () => handleAnswer(button, option.isCorrect, questionData.feedback);
+optionsContainer.appendChild(button);
+});
+}
+
+// وظيفة التعامل مع إجابة الطالب
+function handleAnswer(button, isCorrect, feedback) {
+// تعطيل جميع الأزرار بعد الإجابة
+document.querySelectorAll('.answer-btn').forEach(btn => btn.disabled = true);
+
+// عرض التغذية الراجعة
+feedbackMessage.classList.remove('hidden');
+if (isCorrect) {
+button.classList.add('correct');
+feedbackMessage.textContent = feedback.correct;
+feedbackMessage.classList.remove('text-red-500');
+feedbackMessage.classList.add('text-green-600');
+score++;
+} else {
+button.classList.add('incorrect');
+feedbackMessage.textContent = feedback.incorrect;
+feedbackMessage.classList.remove('text-green-600');
+feedbackMessage.classList.add('text-red-500');
+// إظهار الإجابة الصحيحة
+const correctBtn = Array.from(optionsContainer.querySelectorAll('.answer-btn')).find(btn => {
+const correctOption = currentLessonQuestions[currentQuestionIndex].options.find(opt => opt.isCorrect);
+return btn.textContent === correctOption.text;
+});
+if (correctBtn) correctBtn.classList.add('correct');
+}
+
+// إظهار زر "السؤال التالي"
+nextBtn.classList.remove('hidden');
+}
+
+// وظيفة الانتقال إلى السؤال التالي أو الدرس التالي
+function nextQuestion() {
+currentQuestionIndex++;
+feedbackMessage.classList.add('hidden');
+nextBtn.classList.add('hidden');
+
+if (currentQuestionIndex < currentLessonQuestions.length) {
+loadQuestion();
+} else {
+currentLessonIndex++;
+loadLesson();
+}
+}
+
+// وظيفة عرض شاشة النهاية والنتيجة
+function showEndScreen() {
+questionsArea.classList.add('hidden');
+endScreen.classList.remove('hidden');
+finalScore.textContent = score;
+totalQuestionsSpan.textContent = totalQuestions;
+const percentage = totalQuestions > 0 ? ((score / totalQuestions) * 100).toFixed(0) : 0;
+scorePercentageSpan.textContent = `${percentage}%`;
+}
+
+// وظيفة إعادة تشغيل التطبيق
+function restartApp() {
+currentLessonIndex = 0;
+currentQuestionIndex = 0;
+score = 0;
+endScreen.classList.add('hidden');
+startApp();
+}
+
+// وظيفة التحكم في حجم الخط
+function handleFontSizeChange() {
+currentText.style.fontSize = `${this.value}px`;
+fontSizeValue.textContent = `${this.value}px`;
+}
+
+// وظيفة القراءة الصوتية (المتصفح الأصلي)
+function handleReadAloud() {
+if (!speechSynth) {
+// Use a custom message box instead of alert()
+showCustomMessageBox('متصفحك لا يدعم القراءة الصوتية.');
+return;
+}
+
+if (readingAloud) {
+speechSynth.cancel();
+readingAloud = false;
+readAloudBtn.textContent = 'اقرأ بصوت عالٍ';
+readAloudBtn.classList.remove('bg-red-500');
+readAloudBtn.classList.add('bg-green-500');
+} else {
+const textToRead = currentText.textContent;
+utterance = new SpeechSynthesisUtterance(textToRead);
+utterance.lang = 'ar-SA';
+utterance.rate = 1;
+
+utterance.onend = () => {
+readingAloud = false;
+readAloudBtn.textContent = 'اقرأ بصوت عالٍ';
+readAloudBtn.classList.remove('bg-red-500');
+readAloudBtn.classList.add('bg-green-500');
+};
+
+speechSynth.speak(utterance);
+readingAloud = true;
+readAloudBtn.textContent = 'إيقاف القراءة';
+readAloudBtn.classList.remove('bg-green-500');
+readAloudBtn.classList.add('bg-red-500');
+}
+}
+
+// وظيفة القراءة الصوتية باستخدام Gemini TTS API
+async function handleGeminiReadAloud() {
+if (geminiReadingAloud) {
+audioPlayer.pause();
+audioPlayer.src = '';
+geminiReadingAloud = false;
+readAloudGeminiBtn.textContent = 'قراءة بصوت Gemini';
+audioLoading.classList.add('hidden');
+return;
+}
+
+const textToRead = currentText.textContent;
+if (!textToRead) return;
+
+readAloudGeminiBtn.textContent = 'جارٍ التحميل...';
+audioLoading.classList.remove('hidden');
+
+try {
+const payload = {
+contents: [{
+parts: [{ text: textToRead }]
+}],
+generationConfig: {
+responseModalities: ["AUDIO"],
+speechConfig: {
+voiceConfig: {
+prebuiltVoiceConfig: { voiceName: "Rasalgethi" } // اختيار صوت مناسب
+}
+}
+},
+model: "gemini-2.5-flash-preview-tts"
+};
+
+const apiKey = "";
+const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+const response = await fetch(apiUrl, {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify(payload)
+});
+const result = await response.json();
+const part = result?.candidates?.[0]?.content?.parts?.[0];
+const audioData = part?.inlineData?.data;
+const mimeType = part?.inlineData?.mimeType;
+
+if (audioData && mimeType && mimeType.startsWith("audio/")) {
+const sampleRate = parseInt(mimeType.match(/rate=(\d+)/)[1], 10);
+const pcmData = base64ToArrayBuffer(audioData);
+const pcm16 = new Int16Array(pcmData);
+const wavBlob = pcmToWav(pcm16, sampleRate);
+const audioUrl = URL.createObjectURL(wavBlob);
+
+audioPlayer.src = audioUrl;
+audioPlayer.play();
+geminiReadingAloud = true;
+readAloudGeminiBtn.textContent = 'إيقاف القراءة';
+audioLoading.classList.add('hidden');
+
+audioPlayer.onended = () => {
+geminiReadingAloud = false;
+readAloudGeminiBtn.textContent = 'قراءة بصوت Gemini';
+};
+} else {
+throw new Error('Invalid audio data from API');
+}
+} catch (error) {
+console.error('Error with Gemini TTS API:', error);
+readAloudGeminiBtn.textContent = 'حدث خطأ';
+audioLoading.classList.add('hidden');
+}
+}
+
+// Utility functions for audio conversion
+function pcmToWav(pcmData, sampleRate) {
+const pcm16 = pcmData;
+const numChannels = 1;
+const buffer = new ArrayBuffer(44 + pcm16.length * 2);
+const view = new DataView(buffer);
+
+// WAV header
+writeString(view, 0, 'RIFF');
+view.setUint32(4, 36 + pcm16.length * 2, true);
+writeString(view, 8, 'WAVE');
+writeString(view, 12, 'fmt ');
+view.setUint32(16, 16, true);
+view.setUint16(20, 1, true);
+view.setUint16(22, numChannels, true);
+view.setUint32(24, sampleRate, true);
+view.setUint32(28, sampleRate * 2 * numChannels, true);
+view.setUint16(32, numChannels * 2, true);
+view.setUint16(34, 16, true);
+writeString(view, 36, 'data');
+view.setUint32(40, pcm16.length * 2, true);
+
+// PCM data
+let offset = 44;
+for (let i = 0; i < pcm16.length; i++, offset += 2) {
+view.setInt16(offset, pcm16[i], true);
+}
+
+return new Blob([view], { type: 'audio/wav' });
+}
+
+function writeString(view, offset, string) {
+for (let i = 0; i < string.length; i++) {
+view.setUint8(offset + i, string.charCodeAt(i));
+}
+}
+
+function base64ToArrayBuffer(base64) {
+const binaryString = window.atob(base64);
+const len = binaryString.length;
+const bytes = new Uint8Array(len);
+for (let i = 0; i < len; i++) {
+bytes[i] = binaryString.charCodeAt(i);
+}
+return bytes.buffer;
+}
+
+// معالجات الأحداث
+window.onload = function() {
+speechSynth.onvoiceschanged = () => {
+const voices = speechSynth.getVoices();
+const arabicVoice = voices.find(voice => voice.lang.startsWith('ar'));
+if (arabicVoice) {
+utterance = new SpeechSynthesisUtterance();
+utterance.voice = arabicVoice;
+}
+};
+};
+startBtn.addEventListener('click', startApp);
+nextBtn.addEventListener('click', nextQuestion);
+restartBtn.addEventListener('click', restartApp);
+fontSizeControl.addEventListener('input', handleFontSizeChange);
+readAloudBtn.addEventListener('click', handleReadAloud);
+readAloudGeminiBtn.addEventListener('click', handleGeminiReadAloud);
+
+// Custom message box for alert() replacement
+function showCustomMessageBox(message) {
+const messageBox = document.createElement('div');
+messageBox.className = 'fixed inset-0 flex items-center justify-center p-4 bg-black bg-opacity-50 z-50';
+messageBox.innerHTML = `
+<div class="bg-white p-6 rounded-lg shadow-xl text-center max-w-sm w-full">
+<p class="text-lg text-gray-700 mb-4">${message}</p>
+<button class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-full btn" onclick="this.parentNode.parentNode.remove()">موافق</button>
+</div>
+`;
+document.body.appendChild(messageBox);
+}
+</script>
+
+</body>
+</html>
